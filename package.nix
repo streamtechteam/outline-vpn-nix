@@ -2,7 +2,7 @@
 , alsa-lib, at-spi2-core, cairo, cups, dbus, expat, fontconfig, glib, gtk3
 , libdrm, libgbm, libnotify, libxcb, libxkbcommon, libx11, libxcomposite
 , libxdamage, libxext, libxfixes, libxrandr, libxtst, nspr, nss, pango
-, libappindicator-gtk3
+, libappindicator-gtk3, udev
 , runtimeExecutable ? null
 }:
 
@@ -40,7 +40,8 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     libxext libxfixes libxrandr libxtst nspr nss pango libappindicator-gtk3
     stdenv.cc.cc.lib
   ];
-  runtimeDependencies = [ libnotify libappindicator-gtk3 ];
+  # Chromium loads libudev dynamically, so autoPatchelf needs this explicit dependency.
+  runtimeDependencies = [ libnotify libappindicator-gtk3 (lib.getLib udev) ];
   dontStrip = true;
   dontAutoPatchelf = true;
 
