@@ -1,4 +1,4 @@
-{ lib, stdenv, stdenvNoCC, fetchurl, dpkg, autoPatchelfHook, runtimeShell, patchelf, python3
+{ lib, stdenv, stdenvNoCC, callPackage, fetchurl, dpkg, autoPatchelfHook, runtimeShell, patchelf, python3
 , alsa-lib, at-spi2-core, cairo, cups, dbus, expat, fontconfig, glib, gtk3
 , libdrm, libgbm, libnotify, libxcb, libxkbcommon, libx11, libxcomposite
 , libxdamage, libxext, libxfixes, libxrandr, libxtst, nspr, nss, pango
@@ -7,6 +7,7 @@
 }:
 
 let
+  backend = callPackage ./backend.nix { };
   source = {
     x86_64-linux = {
       arch = "amd64";
@@ -58,6 +59,10 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     mkdir -p "$out/lib" "$out/bin"
     cp -a opt/Outline "$out/lib/outline-client"
     cp -a usr/share "$out/share"
+
+    backendDir="$out/lib/outline-client/resources/app.asar.unpacked/output/client/linux-${source.arch}"
+    install -m755 ${backend}/bin/tun2socks "$backendDir/tun2socks"
+    install -m755 ${backend}/lib/libbackend.so "$backendDir/libbackend.so"
 
     # Koffi falls back to resources/koffi when the archived addon cannot load.
     # Expose the upstream addon there so autoPatchelf can fix its dependencies.
