@@ -1,4 +1,4 @@
-{ lib, stdenv, stdenvNoCC, fetchurl, dpkg, autoPatchelfHook, makeWrapper, patchelf
+{ lib, stdenv, stdenvNoCC, fetchurl, dpkg, autoPatchelfHook, runtimeShell, patchelf
 , alsa-lib, at-spi2-core, cairo, cups, dbus, expat, fontconfig, glib, gtk3
 , libdrm, libgbm, libnotify, libxcb, libxkbcommon, libx11, libxcomposite
 , libxdamage, libxext, libxfixes, libxrandr, libxtst, nspr, nss, pango
@@ -29,7 +29,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     inherit (source) hash;
   };
 
-  nativeBuildInputs = [ dpkg autoPatchelfHook makeWrapper patchelf ];
+  nativeBuildInputs = [ dpkg autoPatchelfHook patchelf ];
   buildInputs = [
     alsa-lib at-spi2-core cairo cups dbus expat fontconfig glib gtk3 libdrm
     libgbm libnotify libxcb libxkbcommon libx11 libxcomposite libxdamage
@@ -55,8 +55,13 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     cp -a usr/share "$out/share"
     substituteInPlace "$out/share/applications/Outline.desktop" \
       --replace-fail /opt/Outline/Outline "$out/bin/outline-client"
-    makeWrapper ${if runtimeExecutable == null then ''"$out/lib/outline-client/Outline"'' else lib.escapeShellArg runtimeExecutable} \
-      "$out/bin/outline-client"
+    # The privileged executable is installed by the NixOS service at runtime.
+    target=${if runtimeExecutable == null then ''"$out/lib/outline-client/Outline"'' else lib.escapeShellArg runtimeExecutable}
+    {
+      printf '%s\n' '#!${runtimeShell}'
+      printf 'exec %q "$@"\n' "$target"
+    } > "$out/bin/outline-client"
+    chmod +x "$out/bin/outline-client"
     runHook postInstall
   '';
 
