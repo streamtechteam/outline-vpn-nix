@@ -1,4 +1,4 @@
-{ lib, stdenv, stdenvNoCC, fetchurl, dpkg, autoPatchelfHook, runtimeShell, patchelf
+{ lib, stdenv, stdenvNoCC, fetchurl, dpkg, autoPatchelfHook, runtimeShell, patchelf, python3
 , alsa-lib, at-spi2-core, cairo, cups, dbus, expat, fontconfig, glib, gtk3
 , libdrm, libgbm, libnotify, libxcb, libxkbcommon, libx11, libxcomposite
 , libxdamage, libxext, libxfixes, libxrandr, libxtst, nspr, nss, pango
@@ -10,11 +10,15 @@ let
   source = {
     x86_64-linux = {
       arch = "amd64";
+      koffiPlatform = "linux_x64";
+      koffiEntry = "c3736182c0f1fd40717168fda1400d4a.node";
       id = "037bb262f4331897e0abf2e72d06a327";
       hash = "sha256-LU0bskeT5qJ5WtF0RRODvYkjruE1f48ehZJo0MopKBs=";
     };
     aarch64-linux = {
       arch = "arm64";
+      koffiPlatform = "linux_arm64";
+      koffiEntry = "5044f070220ed763909594db65171ad1.node";
       id = "6dd4988a240011dd6150e0a549302541";
       hash = "sha256-kkuVMFDVDBhGH2m/SvzspPcH1ggehIFlRTThoV80bbE=";
     };
@@ -29,7 +33,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     inherit (source) hash;
   };
 
-  nativeBuildInputs = [ dpkg autoPatchelfHook patchelf ];
+  nativeBuildInputs = [ dpkg autoPatchelfHook patchelf python3 ];
   buildInputs = [
     alsa-lib at-spi2-core cairo cups dbus expat fontconfig glib gtk3 libdrm
     libgbm libnotify libxcb libxkbcommon libx11 libxcomposite libxdamage
@@ -53,6 +57,11 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     mkdir -p "$out/lib" "$out/bin"
     cp -a opt/Outline "$out/lib/outline-client"
     cp -a usr/share "$out/share"
+
+    # Koffi falls back to resources/koffi when the archived addon cannot load.
+    # Expose the upstream addon there so autoPatchelf can fix its dependencies.
+    python3 ${./extract-koffi.py} "$out/lib/outline-client/resources" \
+      ${source.koffiPlatform} ${source.koffiEntry}
     substituteInPlace "$out/share/applications/Outline.desktop" \
       --replace-fail /opt/Outline/Outline "$out/bin/outline-client"
     # The privileged executable is installed by the NixOS service at runtime.
